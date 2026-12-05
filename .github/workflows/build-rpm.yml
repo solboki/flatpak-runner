@@ -1,11 +1,16 @@
 # Builds the aarch64 RPMs (flatpak-runner and flatpak-runner-icon) with the
-# Sailfish OS platform SDK.
+# Sailfish OS platform SDK. A vX.Y.Z tag also publishes them in a GitHub
+# Release, together with the flatpak-runner-icon binary alone, which can be
+# installed without root.
 name: Build RPM
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 env:
   SAILFISH_RELEASE: '5.2.0.15'
@@ -26,6 +31,12 @@ jobs:
         run: |
           sed -i "s/^Release:.*/Release:    0.ci${{ github.run_number }}/" rpm/flatpak-runner.spec
 
+      - name: Check that the tag matches the spec version
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          version=$(awk '/^Version:/ {print $2}' rpm/flatpak-runner.spec)
+          test "v${version}" = "${GITHUB_REF_NAME}"
+
       - name: Build
         run: |
           mkdir -p output && chmod 777 output
@@ -38,11 +49,24 @@ jobs:
               cp -r /share/. .
               mb2 -t "SailfishOS-$1-aarch64" build
               cp RPMS/*.rpm /output/
+              # The tool alone, as packaged (stripped)
+              mkdir tool && cd tool
+              rpm2cpio ../RPMS/flatpak-runner-icon-*.rpm | cpio -idm --quiet
+              cp usr/bin/flatpak-runner-icon /output/flatpak-runner-icon-aarch64
             ' -- "$SAILFISH_RELEASE"
+          (cd output && sha256sum flatpak-runner-icon-aarch64 > flatpak-runner-icon-aarch64.sha256)
           ls -l output
 
       - uses: actions/upload-artifact@v4
         with:
           name: flatpak-runner-rpm-run${{ github.run_number }}
-          path: output/*.rpm
+          path: output/*
           if-no-files-found: error
+
+      - name: Publish the release
+        if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" output/* --title "$GITHUB_REF_NAME" \
+            --notes-file .github/release-notes.md
