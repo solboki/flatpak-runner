@@ -23,7 +23,8 @@ jobs:
       # is never mistaken for a release.
       - name: Mark test builds
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        run: sed -i "s/^Release:.*/Release:    0.ci${{ github.run_number }}/" rpm/flatpak-runner.spec
+        run: |
+          sed -i "s/^Release:.*/Release:    0.ci${{ github.run_number }}/" rpm/flatpak-runner.spec
 
       - name: Build
         run: |
