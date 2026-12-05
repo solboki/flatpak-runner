@@ -27,6 +27,19 @@ def make_icon(source, app, target):
         print("Cannot shape icon of", app, ":", e)
         return False
 
+def claimed_apps(folder, generated_prefix):
+    # Flatpak apps that a launcher written by hand already starts, as said
+    # by its X-Flatpak key: Flatpak Runner leaves those apps alone.
+    claimed = set()
+    for i in glob.glob(os.path.join(folder, "*.desktop")):
+        if os.path.basename(i).startswith(generated_prefix): continue
+        try:
+            d = Desktop(i)
+            if d.is_app: claimed.add(d.app)
+        except Exception:
+            continue
+    return claimed
+
 def refresh_apps(just_delete = False):
     desktop_prefix = "flatpak-runner-autogen-"
     target_folder = os.path.join(home, ".local/share/applications")
@@ -42,13 +55,15 @@ def refresh_apps(just_delete = False):
         return []
 
     apps = []
-    
+    claimed = claimed_apps(target_folder, desktop_prefix)
+
     # scan provided desktop files
     for D in src_folders:
         for i in glob.glob(os.path.join(D, "applications", "*.desktop")):
             d = Desktop(i)
             if not d.is_app: continue
             fpk = d.app
+            if fpk in claimed: continue
             tfile = os.path.join(target_folder, desktop_prefix + fpk + ".desktop")
             if os.path.exists(tfile): continue
             icon = (get_icon(d.icon, 'png') or get_icon(d.icon, 'svg')) if d.icon else None

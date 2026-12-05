@@ -78,6 +78,10 @@ The source is either an icon file (PNG or SVG) or the id of an installed
 Flatpak app, whose exported icon is then used. See `flatpak-runner-icon
 --help`. To build it alone: `cd tools/flatpak-runner-icon && qmake && make`.
 
+A hand-written launcher can take over a Flatpak app from Flatpak Runner:
+when a desktop file in `~/.local/share/applications` carries the
+`X-Flatpak=<app id>` key, no launcher is generated for that app.
+
 ## Translations
 
 Please use Transifex project for translations: https://www.transifex.com/rinigus/flatpak-runner/
