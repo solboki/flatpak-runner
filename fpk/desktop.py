@@ -31,6 +31,8 @@ class Desktop:
         nc['Desktop Entry']['Icon'] = self.icon_path
         nc['Desktop Entry']['X-Nemo-Single-Instance']='no'
         nc['Desktop Entry']['X-Nemo-Application-Type']='no-invoker'
+        # flatpak-runner cannot reach the Flatpak installation from a sandbox
+        nc['X-Sailjail'] = {'Sandboxing': 'Disabled'}
         with open(fname, 'w', encoding='utf8') as f:
             nc.write(f)
 
